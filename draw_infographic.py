@@ -8,7 +8,9 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "entry.png")
+# The grader sets MAKEFUN_OUTPUT_DIR=/output (its /bot is read-only);
+# local runs fall back to writing next to this file.
+OUT = os.path.join(os.environ.get("MAKEFUN_OUTPUT_DIR", HERE), "entry.png")
 
 W, H = 1024, 1024
 BG = (13, 27, 45)          # deep navy
@@ -43,13 +45,16 @@ STORIES = [
 
 
 def find_font(bold=False):
+    # Liberation first: the 4 Dec entry proved it exists in the grader's
+    # pinned image (its script hardcodes these paths and was judged);
+    # DejaVu/Noto are local fallbacks only.
     cands = [
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold else
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf" if bold else
         "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold else
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
     ]
     for c in cands:
         if os.path.exists(c):
@@ -126,6 +131,9 @@ def draw():
            "All stories verified 6 December 2026 from the sources named on each card.",
            font=f_foot, fill=(180, 188, 200))
     img.save(OUT, "PNG", optimize=False)
+    # The grader reads /output as another user: the file must be
+    # world-readable (0644) whatever the process umask is.
+    os.chmod(OUT, 0o644)
     print("wrote", OUT)
 
 
